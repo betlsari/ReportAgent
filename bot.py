@@ -3,7 +3,7 @@ import os, json, re, feedparser, requests
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY")
-GEMINI_MODEL = "gemini-flash-latest" 
+GEMINI_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"]
 
 FEEDS = [
     "https://hnrss.org/frontpage",
