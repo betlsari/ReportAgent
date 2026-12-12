@@ -1,8 +1,9 @@
-import os, json, feedparser, requests
+import os, json, re, feedparser, requests
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
-
+GEMINI_KEY = os.environ.get("GEMINI_API_KEY")
+GEMINI_MODEL = "gemini-flash-latest" 
 
 FEEDS = [
     "https://hnrss.org/frontpage",
@@ -10,14 +11,11 @@ FEEDS = [
     "https://www.theverge.com/rss/index.xml",
     "https://feeds.arstechnica.com/arstechnica/index",
     "https://github.blog/feed/",
-    "https://webrazzi.com/feed"
-    
 ]
 SENT_FILE = "sent.json"
 
 sent = set(json.load(open(SENT_FILE))) if os.path.exists(SENT_FILE) else set()
 
-# Her kaynaktan sırayla birer haber alarak çeşitlilik sağla
 candidates = []
 entries = [feedparser.parse(u).entries[:10] for u in FEEDS]
 for i in range(10):
@@ -27,8 +25,37 @@ for i in range(10):
 
 pick = next((e for e in candidates if e.link not in sent), None)
 
+
+def summarize_tr(title, desc):
+    prompt = (
+        "Aşağıdaki teknoloji haberini Türkçeye çevirip sade bir dille açıkla.\n"
+        "Sadece şu formatta, düz metin olarak yaz (markdown, yıldız, kalın yazı kullanma):\n"
+        "Satır 1: Türkçe başlık\n"
+        "Boş satır\n"
+        "Sonra 2-3 cümle: haber ne anlatıyor ve neden önemli. "
+        "Teknik terimleri gerekirse kısaca açıkla.\n\n"
+        f"Başlık: {title}\nÖzet: {desc}"
+    )
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+    r = requests.post(
+        url,
+        headers={"x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json"},
+        json={"contents": [{"parts": [{"text": prompt}]}]},
+        timeout=60,
+    )
+    r.raise_for_status()
+    return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+
 if pick:
-    text = f"📰 {pick.title}\n\n{pick.link}"
+    desc = re.sub(r"<[^>]+>", " ", pick.get("summary", ""))[:1500]
+    try:
+        body = summarize_tr(pick.title, desc)
+    except Exception as ex:
+        print("Gemini hatası:", ex)
+        body = pick.title   # özet alınamazsa en azından İngilizce başlık gider
+
+    text = f"📰 {body}\n\n🔗 Kaynak: {pick.link}"
     r = requests.post(
         f"https://api.telegram.org/bot{TOKEN}/sendMessage",
         data={"chat_id": CHAT_ID, "text": text},
