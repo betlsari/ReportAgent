@@ -60,14 +60,23 @@ pick = next((e for e in candidates if e.link not in sent and is_relevant(e)), No
 
 def summarize_tr(title, desc):
     prompt = (
-        "Aşağıdaki haberi yazılım geliştiricisi olan bir okuyucu için Türkçeye çevirip sade bir dille açıkla.\n"
-        "Sadece şu formatta, düz metin olarak yaz (markdown, yıldız, kalın yazı kullanma):\n"
+        "Sen, yazılım geliştirici bir okuyucuya teknoloji haberlerini anlatan bir asistansın. "
+        "Okuyucu bu konunun geçmişini bilmiyor olabilir.\n"
+        "Aşağıdaki haberi Türkçe ve sade bir dille, SADECE şu formatta, düz metin olarak yaz "
+        "(markdown, yıldız, kalın yazı kullanma):\n\n"
         "Satır 1: Türkçe başlık\n"
         "Boş satır\n"
-        "Sonra 2-3 cümle: haber ne anlatıyor ve bir yazılımcı için neden önemli "
-        "(yeni model, sürüm, araç, API değişikliği vb. ise bunu belirt). "
-        "Teknik terimleri gerekirse kısaca açıkla.\n\n"
-        f"Başlık: {title}\nÖzet: {desc}"
+        "📌 Arka plan: Bu haberi anlamak için gereken geçmişi anlat. Konu, ürün veya kavram nedir, "
+        "bu habere gelene kadar ne olmuştu? (2-3 cümle)\n"
+        "Boş satır\n"
+        "📝 Ne oldu: Haberin kendisini anlat. (2-3 cümle)\n"
+        "Boş satır\n"
+        "💡 Yorum: Bir yazılımcı için bunun neden önemli olduğunu ve neyi değiştirebileceğini yaz "
+        "(yeni model, sürüm, araç, API değişikliği vb. ise bunu belirt). (1-2 cümle)\n\n"
+        "Kurallar: Teknik terimleri gerekirse kısaca açıkla. Arka planı yazarken emin olmadığın "
+        "bilgiyi uydurma, sadece güvendiğin genel bilgiyi ve haber metninde geçenleri kullan. "
+        "Haber metninde olmayan rakam, tarih veya isim ekleme.\n\n"
+        f"Başlık: {title}\nHaber metni: {desc}"
     )
     last_error = None
     for model in GEMINI_MODELS:
