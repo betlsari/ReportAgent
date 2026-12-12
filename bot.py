@@ -99,7 +99,8 @@ def summarize_tr(title, desc):
 
 
 if pick:
-    desc = re.sub(r"<[^>]+>", " ", pick.get("summary", ""))[:1500]
+    full = pick.get("content", [{}])[0].get("value", "") or pick.get("summary", "")
+    desc = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", full))[:4000]
     try:
         body = summarize_tr(pick.title, desc)
     except Exception as ex:
