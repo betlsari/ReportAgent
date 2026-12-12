@@ -1,4 +1,4 @@
-import os, json, re, feedparser, requests
+import os, json, re, time, feedparser, requests
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
@@ -36,15 +36,24 @@ def summarize_tr(title, desc):
         "Teknik terimleri gerekirse kısaca açıkla.\n\n"
         f"Başlık: {title}\nÖzet: {desc}"
     )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
-    r = requests.post(
-        url,
-        headers={"x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json"},
-        json={"contents": [{"parts": [{"text": prompt}]}]},
-        timeout=60,
-    )
-    r.raise_for_status()
-    return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+    last_error = None
+    for model in GEMINI_MODELS:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        for attempt in range(2):
+            try:
+                r = requests.post(
+                    url,
+                    headers={"x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json"},
+                    json={"contents": [{"parts": [{"text": prompt}]}]},
+                    timeout=90,
+                )
+                r.raise_for_status()
+                return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+            except Exception as ex:
+                last_error = ex
+                print(f"{model} deneme {attempt + 1} başarısız: {ex}")
+                time.sleep(5)
+    raise last_error
 
 
 if pick:
