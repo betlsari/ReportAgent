@@ -49,8 +49,8 @@ def is_relevant(entry):
 
 
 candidates = []
-entries = [feedparser.parse(u).entries[:15] for u in FEEDS]
-for i in range(15):
+entries = [feedparser.parse(u).entries[:40] for u in FEEDS]
+for i in range(40):
     for e in entries:
         if i < len(e):
             candidates.append(e[i])
