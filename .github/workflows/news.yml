@@ -1,7 +1,7 @@
 name: tech-news
 on:
   schedule:
-    - cron: "0 6,8,10,12,14 * * *"   # 09, 11, 13, 15, 17 (TR saati)
+        - cron: "17 6,8,10,12,14 * * *"   # 09:17, 11:17, 13:17, 15:17, 17:17 (TR saati)
   workflow_dispatch:
 permissions:
   contents: write
